@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<mule xmlns:os="http://www.mulesoft.org/schema/mule/os" xmlns:ee="http://www.mulesoft.org/schema/mule/ee/core"
+	xmlns="http://www.mulesoft.org/schema/mule/core"
+	xmlns:doc="http://www.mulesoft.org/schema/mule/documentation" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.mulesoft.org/schema/mule/core http://www.mulesoft.org/schema/mule/core/current/mule.xsd
+http://www.mulesoft.org/schema/mule/ee/core http://www.mulesoft.org/schema/mule/ee/core/current/mule-ee.xsd
+http://www.mulesoft.org/schema/mule/os http://www.mulesoft.org/schema/mule/os/current/mule-os.xsd">
+	<sub-flow name="get_Sub_Flow" doc:id="872169a2-a2ce-4e9a-9af2-a3d8f79aacf8" >
+		<os:retrieve-all-keys doc:name="Retrieve all keys" doc:id="670d40c4-62a4-4429-8195-d590a9055b06" objectStore="orders_lastupdated_store"/>
+		<set-variable value="#[[]]" doc:name="creating an empty array" doc:id="cd1d57b1-2780-47ed-9416-d908296f1304" variableName="allcustomers" />
+		<foreach doc:name="For Each [for retrieving one by one]" doc:id="048c2e57-f3b1-419f-82ff-6426dac1ca06" collection="#[payload]">
+			<os:retrieve doc:name="Retrieve" doc:id="6cf72947-f7c5-4bd1-8675-30e236f9bf9f" key="#[payload]" objectStore="orders_lastupdated_store" />
+			<set-variable value="#[%dw 2.0&#10;output application/json&#10;---&#10;vars.allcustomers++[payload]]" doc:name="adding into the empty array" doc:id="56997168-ed75-4861-808e-fcb9a9354b68" variableName="allcustomers"/>
+		</foreach>
+		<ee:transform doc:name="mapping the payload" doc:id="75eb9259-df48-4e8a-b968-846089d37662" >
+			<ee:message >
+				<ee:set-payload ><![CDATA[%dw 2.0
+output application/json
+---
+{
+    customers: vars.allCustomers map (c) -> {
+        customerId: c.id,
+        customerName: c.name,
+        email: c.email,
+        joinedOn: c.createdDate
+    }
+}
+]]></ee:set-payload>
+			</ee:message>
+		</ee:transform>
+	</sub-flow>
+	<sub-flow name="post_Sub_Flow" doc:id="2bc33a3a-6e00-48b8-ad59-9b81e270999d" >
+		
+			<ee:transform doc:name="mapping the incoming data" doc:id="e487cc65-9d07-486a-a24c-07148bbcc56f">
+			<ee:message>
+				<ee:set-payload><![CDATA[%dw 2.0
+output application/json
+---
+{
+    id: payload.id,
+    name: payload.name,
+    email: payload.email,
+    phone:payload.phone,
+    createdDate: now() as String {format: "yyyy-MM-dd'T'HH:mm:ss"}
+}
+]]></ee:set-payload>
+			</ee:message>
+		</ee:transform>
+			<os:store doc:name="Store [storing the data]" doc:id="d012064a-eb60-4416-8a95-772d0053cd64" key="#[payload.id]" objectStore="orders_lastupdated_store" />
+			<ee:transform doc:name="message [created successfully]" doc:id="845cf7ab-0f99-4575-baa6-7adff42580ed">
+			<ee:message>
+				<ee:set-payload><![CDATA[%dw 2.0
+output application/json
+---
+{
+	"message": "created successfully"
+}]]></ee:set-payload>
+			</ee:message>
+		</ee:transform>
+	</sub-flow>
+</mule>

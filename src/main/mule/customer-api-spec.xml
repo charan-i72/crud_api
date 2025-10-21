@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mule xmlns="http://www.mulesoft.org/schema/mule/core" xmlns:apikit="http://www.mulesoft.org/schema/mule/mule-apikit" xmlns:doc="http://www.mulesoft.org/schema/mule/documentation" xmlns:ee="http://www.mulesoft.org/schema/mule/ee/core" xmlns:http="http://www.mulesoft.org/schema/mule/http" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.mulesoft.org/schema/mule/core http://www.mulesoft.org/schema/mule/core/current/mule.xsd http://www.mulesoft.org/schema/mule/http http://www.mulesoft.org/schema/mule/http/current/mule-http.xsd http://www.mulesoft.org/schema/mule/mule-apikit http://www.mulesoft.org/schema/mule/mule-apikit/current/mule-apikit.xsd http://www.mulesoft.org/schema/mule/ee/core http://www.mulesoft.org/schema/mule/ee/core/current/mule-ee.xsd ">
+    <apikit:config name="custapi-config" api="resource::96a973cd-88ba-4aff-bba1-bbb98d9e01be:custapi:1.0.0:raml:zip:custapi.raml" outboundHeadersMapName="outboundHeaders" httpStatusVarName="httpStatus" />
+    
+	<flow name="custapi-main">
+        <http:listener config-ref="HTTP_Listener_config(my)" path="/api/*">
+            <http:response statusCode="#[vars.httpStatus default 200]">
+                <http:headers><![CDATA[#[vars.outboundHeaders default {}]]]></http:headers>
+            </http:response>
+            <http:error-response statusCode="#[vars.httpStatus default 500]">
+                <http:body><![CDATA[#[payload]]]></http:body>
+                <http:headers><![CDATA[#[vars.outboundHeaders default {}]]]></http:headers>
+            </http:error-response>
+        </http:listener>
+        <logger level="INFO" doc:name="start" doc:id="deec283d-220e-40d7-8625-a8b6c076b750" message='#["start of custapi": correlationId]'/>
+		<apikit:router config-ref="custapi-config" />
+        <logger level="INFO" doc:name="end" doc:id="36a21047-3a7c-496e-b056-52f346b4346c" message='#["end of custapi": correlationId]'/>
+		<error-handler ref="error-handler_common" />
+    </flow>
+    <flow name="get:\customers:custapi-config">
+		<logger level="INFO" doc:name="start of get request" doc:id="dd0e9121-7232-4390-98e0-5acdb31c9362" message='#["Received GET /customers request"]' />
+		<flow-ref doc:name="Flow Reference" doc:id="6363fc9b-56ad-452a-af3e-4a98d0bc565b" name="get_Sub_Flow"/>
+		<logger level="INFO" doc:name="End of get request" doc:id="ac0acd4e-96ed-429a-a4bc-90dbb95e8668" message='#["End of get request"]' />
+		<error-handler ref="error-handler_common" />
+    </flow>
+    <flow name="post:\customers:application\json:custapi-config">
+		<logger level="INFO" doc:name="start of post request" doc:id="011d3363-8ff7-4659-858d-c3925e7abfb6" message='#["Received POST /customers with payload": payload]'/>
+		<flow-ref doc:name="Flow Reference" doc:id="64c67276-2d39-40ae-91a1-58b74b2cb26b" name="post_Sub_Flow"/>
+		<logger level="INFO" doc:name="End of the post request" doc:id="b27bb253-c1ef-4399-b390-8c898e9c6477" message='#["End of the post request"]'/>
+		<error-handler ref="error-handler_common" />
+    </flow>
+</mule>
